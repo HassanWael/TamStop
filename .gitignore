@@ -227,3 +227,4 @@ pgdata/
 
 # Misc
 .DS_Store
+.claude

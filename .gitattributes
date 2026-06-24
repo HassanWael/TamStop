@@ -1,0 +1,10 @@
+# Normalize line endings. Without this, core.autocrlf=true on Windows rewrites
+# scripts to CRLF on checkout, which breaks them when run inside Linux containers
+# (e.g. `sh bin/boot.sh` -> "set: Illegal option -" from a trailing \r).
+
+# Default: let git normalize text files, but never touch declared binaries.
+* text=auto
+
+# Files that MUST stay LF because they run in a Linux/container shell.
+*.sh        text eol=lf
+bin/boot.sh text eol=lf
