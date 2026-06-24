@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tamatem brand tokens.
+ * Sourced directly from the brand's --ss-* palette and translated to the
+ * HSL channels shadcn/ui expects. Keep raw hex values here as the single
+ * source of truth; everything downstream reads the semantic tokens.
+ *
+ *   --ss-primary-color:  #5897fb  (signature blue)
+ *   --ss-highlight-color:#fffb8c  (punchy yellow)
+ *   --ss-success-color:  #00b755
+ *   --ss-error-color:    #dc3545
+ *   --ss-font-color:     #4d4d4d
+ *   --ss-border-color:   #dcdee2
+ *   --ss-border-radius:  4px
+ *   --ss-animation-timing: 0.2s
+ */
+@layer base {
+  :root {
+    --background: 0 0% 100%; /* #ffffff */
+    --foreground: 0 0% 30%; /* #4d4d4d */
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 30%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 30%;
+
+    --primary: 217 95% 66%; /* #5897fb */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 217 90% 96%; /* soft blue tint */
+    --secondary-foreground: 217 60% 38%;
+
+    --muted: 220 13% 95%;
+    --muted-foreground: 0 0% 55%; /* #8d8d8d */
+
+    --accent: 217 90% 96%;
+    --accent-foreground: 217 60% 38%;
+
+    --highlight: 58 100% 77%; /* #fffb8c */
+    --highlight-foreground: 45 90% 22%;
+
+    --success: 148 100% 36%; /* #00b755 */
+    --success-foreground: 0 0% 100%;
+
+    --destructive: 354 70% 54%; /* #dc3545 */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 87%; /* #dcdee2 */
+    --input: 220 13% 87%;
+    --ring: 217 95% 66%; /* focus = primary */
+
+    --radius: 0.625rem; /* friendlier cards; small controls trim to 4px (brand) */
+
+    --brand-timing: 0.2s; /* --ss-animation-timing */
+  }
+
+  .dark {
+    --background: 220 26% 9%;
+    --foreground: 0 0% 92%;
+    --card: 220 24% 12%;
+    --card-foreground: 0 0% 92%;
+    --popover: 220 24% 12%;
+    --popover-foreground: 0 0% 92%;
+    --primary: 217 95% 66%;
+    --primary-foreground: 220 26% 9%;
+    --secondary: 217 30% 18%;
+    --secondary-foreground: 0 0% 92%;
+    --muted: 217 25% 18%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 217 30% 18%;
+    --accent-foreground: 0 0% 92%;
+    --highlight: 58 100% 77%;
+    --highlight-foreground: 45 90% 22%;
+    --success: 148 70% 42%;
+    --success-foreground: 0 0% 100%;
+    --destructive: 354 70% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 25% 22%;
+    --input: 217 25% 22%;
+    --ring: 217 95% 66%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* A faint two-tone wash: brand blue from the top, a tomato blush at the
+       bottom. Subtle enough to read as "branded white", not a gradient page. */
+    background-image:
+      radial-gradient(60rem 60rem at 12% -10%, hsl(217 95% 66% / 0.06), transparent 60%),
+      radial-gradient(50rem 50rem at 100% 0%, hsl(58 100% 77% / 0.12), transparent 55%);
+    background-attachment: fixed;
+  }
+}
+
+@layer utilities {
+  /* The brand yellow as a marker-pen highlight behind inline text.
+     Named brand-marker (not text-highlight) to avoid colliding with the
+     auto-generated `.text-highlight` color utility. */
+  .brand-marker {
+    background-image: linear-gradient(transparent 60%, hsl(var(--highlight)) 60%);
+    padding-inline: 0.15em;
+  }
+}
+
+/* Snappy, game-y motion built on the brand's 0.2s timing. */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tomato-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in var(--brand-timing) ease-out both;
+}
+
+.tomato-bob {
+  display: inline-block;
+  transition: transform var(--brand-timing) ease;
+}
+.group:hover .tomato-bob,
+.tomato-bob:hover {
+  animation: tomato-bob 0.6s ease-in-out infinite;
+}

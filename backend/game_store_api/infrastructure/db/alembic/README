@@ -1,0 +1,9 @@
+Generic single-database configuration with an async engine.
+
+Run migrations from the backend root:
+
+    alembic -c game_store_api/alembic.ini upgrade head
+
+Create a new revision (autogenerate against game_store_api/infrastructure/db/connection.py):
+
+    alembic -c game_store_api/alembic.ini revision --autogenerate -m "message"
