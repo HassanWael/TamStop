@@ -19,9 +19,14 @@ export function SiteHeader() {
             Tamatem <span className="text-primary">Store</span>
           </span>
         </Link>
-        <Button variant="outline" size="sm" onClick={logout}>
-          Log out
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/profile">Profile</Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={logout}>
+            Log out
+          </Button>
+        </div>
       </div>
     </header>
   );

@@ -7,7 +7,12 @@ from starlette.requests import Request
 from game_store_api.errors.exceptions import (
     GameStoreError,
     InvalidCredentials,
+    InvalidPaymentState,
+    PaymentFailed,
+    PaymentNotFound,
     ProductNotFound,
+    UnsupportedPaymentMethod,
+    WebhookVerificationError,
 )
 
 
@@ -33,4 +38,22 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         InvalidCredentials,
         create_exception_handler(401, "Invalid authentication credentials"),  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        PaymentNotFound, create_exception_handler(404, "Payment not found")  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        UnsupportedPaymentMethod,
+        create_exception_handler(422, "Unsupported payment method"),  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        PaymentFailed, create_exception_handler(402, "Payment failed")  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        InvalidPaymentState,
+        create_exception_handler(409, "Invalid payment state"),  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        WebhookVerificationError,
+        create_exception_handler(400, "Webhook verification failed"),  # type: ignore[arg-type]
     )

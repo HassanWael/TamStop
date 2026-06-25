@@ -7,8 +7,16 @@ from starlette.responses import Response
 
 from game_store_api.infrastructure.security.jwt import decode_subject
 
-# Paths reachable without a Bearer token.
-OPEN_PATHS = {"/api/auth/login", "/health", "/docs", "/redoc", "/openapi.json"}
+# Paths reachable without a Bearer token. The payments webhook is server-to-server
+# from the PSP (no user session) and is authenticated by HMAC signature instead.
+OPEN_PATHS = {
+    "/api/auth/login",
+    "/api/payments/webhook",
+    "/health",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+}
 
 
 def _unauthorized() -> JSONResponse:

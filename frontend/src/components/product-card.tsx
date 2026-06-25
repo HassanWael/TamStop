@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LOCATIONS } from "@/lib/locations";
+import { currencyForLocation, formatMoney } from "@/lib/payments";
 import type { Product } from "@/lib/types";
 
 export function ProductCard({ product }: { product: Product }) {
@@ -36,7 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
         </CardHeader>
         <CardFooter className="items-center justify-between">
           <span className="rounded-brand bg-highlight px-2.5 py-1 text-lg font-extrabold text-highlight-foreground">
-            ${product.price.toFixed(2)}
+            {formatMoney(product.price, currencyForLocation(product.location))}
           </span>
           <span className="text-sm font-semibold text-primary opacity-0 transition-opacity duration-brand group-hover:opacity-100">
             View →

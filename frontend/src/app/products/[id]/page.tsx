@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -15,17 +15,34 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
 import { locationLabel } from "@/lib/locations";
-import type { Product } from "@/lib/types";
+import { formatMoney, isAsyncMethod, methodLabel } from "@/lib/payments";
+import type { Currency, PaymentMethod, Product } from "@/lib/types";
 
 function ProductDetails({ id }: { id: number }) {
   const router = useRouter();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [buying, setBuying] = useState(false);
+  const [paying, setPaying] = useState(false);
+
+  // Region-aware payment options, loaded once the product (hence its region) is known.
+  const [currency, setCurrency] = useState<Currency | null>(null);
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
+  const [method, setMethod] = useState<PaymentMethod | "">("");
+  // A stable key so retrying the same attempt never double-charges; refreshed
+  // whenever the buyer changes their selection.
+  const idempotencyKey = useRef<string>("");
 
   useEffect(() => {
     let active = true;
@@ -53,18 +70,54 @@ function ProductDetails({ id }: { id: number }) {
     };
   }, [id]);
 
-  async function handleBuy() {
+  useEffect(() => {
     if (!product) return;
-    setBuying(true);
+    let active = true;
+    api
+      .getPaymentMethods(product.location)
+      .then((res) => {
+        if (!active) return;
+        setCurrency(res.currency);
+        setMethods(res.methods);
+        setMethod(res.methods[0] ?? "");
+      })
+      .catch(() => {
+        /* leave methods empty; the Pay button stays disabled */
+      });
+    return () => {
+      active = false;
+    };
+  }, [product]);
+
+  useEffect(() => {
+    idempotencyKey.current = crypto.randomUUID();
+  }, [method, id]);
+
+  async function handlePay() {
+    if (!product || !method) return;
+    setPaying(true);
     setError(null);
     try {
-      const order = await api.createOrder(product.id);
-      // Carry the order + product to the receipt page (survives a same-tab refresh).
-      sessionStorage.setItem("last_order", JSON.stringify({ order, product }));
-      router.push("/receipt");
-    } catch {
-      setError("Purchase failed. Please try again.");
-      setBuying(false);
+      const payment = await api.createPayment(product.id, method, idempotencyKey.current);
+      if (payment.status === "captured") {
+        sessionStorage.setItem("last_payment", JSON.stringify({ payment, product }));
+        router.push("/receipt");
+      } else if (payment.status === "requires_action" && payment.next_action_url) {
+        // Async method: hand off to the (simulated) hosted checkout page.
+        sessionStorage.setItem("pending_product", JSON.stringify(product));
+        window.location.href = payment.next_action_url;
+      } else if (payment.status === "failed") {
+        setError(
+          `Payment declined${payment.failure_reason ? ` (${payment.failure_reason})` : ""}.`,
+        );
+        setPaying(false);
+      } else {
+        setError("Unexpected payment status. Please try again.");
+        setPaying(false);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Payment failed. Please try again.");
+      setPaying(false);
     }
   }
 
@@ -83,6 +136,11 @@ function ProductDetails({ id }: { id: number }) {
 
   if (!product) return null;
 
+  const priceLabel = currency
+    ? formatMoney(product.price, currency)
+    : product.price.toFixed(2);
+  const redirects = method ? isAsyncMethod(method) : false;
+
   return (
     <Card className="max-w-2xl animate-pop-in shadow-brand">
       <CardHeader>
@@ -94,14 +152,45 @@ function ProductDetails({ id }: { id: number }) {
         </div>
         <CardDescription className="text-base">{product.description}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-5">
         <span className="inline-block rounded-brand bg-highlight px-3 py-1.5 text-3xl font-extrabold text-highlight-foreground">
-          ${product.price.toFixed(2)}
+          {priceLabel}
         </span>
+
+        <div className="space-y-2">
+          <Label htmlFor="payment-method">Payment method</Label>
+          <Select
+            value={method}
+            onValueChange={(v) => setMethod(v as PaymentMethod)}
+            disabled={methods.length === 0}
+          >
+            <SelectTrigger id="payment-method" className="w-full sm:w-[280px]">
+              <SelectValue placeholder="Loading methods…" />
+            </SelectTrigger>
+            <SelectContent>
+              {methods.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {methodLabel(m)}
+                  {isAsyncMethod(m) ? " — redirect" : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {redirects && (
+            <p className="text-sm text-muted-foreground">
+              You&rsquo;ll be redirected to complete this payment, then sent back here.
+            </p>
+          )}
+        </div>
       </CardContent>
       <CardFooter className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-        <Button onClick={handleBuy} disabled={buying} size="lg" className="font-bold">
-          {buying ? "Processing…" : "Buy now 🎮"}
+        <Button
+          onClick={handlePay}
+          disabled={paying || !method}
+          size="lg"
+          className="font-bold"
+        >
+          {paying ? "Processing…" : `Pay ${priceLabel} 🎮`}
         </Button>
         <Button variant="outline" size="lg" asChild>
           <Link href="/products">Back</Link>

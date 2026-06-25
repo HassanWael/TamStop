@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from decimal import Decimal
 
 import pytest
@@ -22,8 +23,14 @@ from game_store_api.infrastructure.security.jwt import create_access_token
 from game_store_api.infrastructure.security.password import hash_password
 
 _BASE_URL = Config.DATABASE_URL.rsplit("/", 1)[0]
-# "db" resolves inside Docker Compose but not on the host; swap to localhost for local runs.
-_BASE_URL = _BASE_URL.replace("@db:", "@localhost:")
+# "db" resolves inside Docker Compose but not on the host. Default to localhost so
+# host runs reach the published port; set TEST_DB_HOST=db to run inside a container
+# (`docker compose exec -e TEST_DB_HOST=db backend python -m pytest`).
+_TEST_DB_HOST = os.getenv("TEST_DB_HOST")
+if _TEST_DB_HOST:
+    _BASE_URL = re.sub(r"@[^/:]+:", f"@{_TEST_DB_HOST}:", _BASE_URL)
+else:
+    _BASE_URL = _BASE_URL.replace("@db:", "@localhost:")
 TEST_DB_NAME = "game_store_test"
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", f"{_BASE_URL}/{TEST_DB_NAME}")
 

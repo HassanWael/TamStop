@@ -1,5 +1,17 @@
 import { clearToken, getToken } from "@/lib/auth";
-import type { Location, Order, Product, ProductPage, TokenResponse } from "@/lib/types";
+import type {
+  Location,
+  Order,
+  Payment,
+  PaymentEvent,
+  PaymentMethod,
+  PaymentMethodsResponse,
+  PaymentPage,
+  Product,
+  ProductPage,
+  Profile,
+  TokenResponse,
+} from "@/lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
@@ -63,4 +75,37 @@ export const api = {
 
   createOrder: (productId: number) =>
     request<Order>("/orders", { method: "POST", body: JSON.stringify({ product_id: productId }) }),
+
+  // --- payments ---
+  getPaymentMethods: (location: Location) =>
+    request<PaymentMethodsResponse>(`/payments/methods?location=${location}`),
+
+  createPayment: (productId: number, method: PaymentMethod, idempotencyKey: string) =>
+    request<Payment>("/payments", {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({ product_id: productId, method }),
+    }),
+
+  getPayment: (id: number) => request<Payment>(`/payments/${id}`),
+
+  // Finalize a redirect payment (e.g. PayPal) after the buyer approves and returns.
+  capturePayment: (id: number) => request<Payment>(`/payments/${id}/capture`, { method: "POST" }),
+
+  refundPayment: (id: number) => request<Payment>(`/payments/${id}/refund`, { method: "POST" }),
+
+  // Simulates the buyer finishing an async payment on the (mock) hosted page.
+  mockConfirmPayment: (providerRef: string, approve: boolean) =>
+    request<Payment>("/payments/mock/confirm", {
+      method: "POST",
+      body: JSON.stringify({ provider_ref: providerRef, approve }),
+    }),
+
+  listPayments: (page = 1, pageSize = 20) =>
+    request<PaymentPage>(`/payments?page=${page}&page_size=${pageSize}`),
+
+  getPaymentEvents: (id: number) => request<PaymentEvent[]>(`/payments/${id}/events`),
+
+  // --- profile ---
+  getProfile: () => request<Profile>("/profile"),
 };

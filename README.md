@@ -94,6 +94,11 @@ Base path: `/api`. All endpoints except login require an `Authorization: Bearer 
 | GET    | `/api/products?page=&page_size=&location=`      | Yes  | Paginated product list; optional `JO`/`SA` filter |
 | GET    | `/api/products/{id}`                            | Yes  | Single product details (404 if missing)          |
 | POST   | `/api/orders`                                   | Yes  | Purchase one product; returns the receipt        |
+| GET    | `/api/payments/methods?location=`               | Yes  | MENA methods + settlement currency for a region  |
+| POST   | `/api/payments`                                 | Yes  | Pay for a product (idempotent); returns the payment |
+| GET    | `/api/payments/{id}`                            | Yes  | Payment status (poll after an async redirect)    |
+| POST   | `/api/payments/{id}/refund`                     | Yes  | Refund a captured payment                        |
+| POST   | `/api/payments/webhook`                         | No*  | Async PSP notifications (\*HMAC-signature verified) |
 
 Defaults: `page=1`, `page_size=10` (capped at 100). Example purchase response:
 
@@ -102,6 +107,30 @@ Defaults: `page=1`, `page_size=10` (capped at 100). Example purchase response:
 ```
 
 ---
+
+## Payments
+
+The purchase flow is a real **payment lifecycle** behind a **PSP-agnostic
+gateway**, not a stub: `create → authorize → capture → refund`, with idempotency
+keys, signature-verified webhooks for asynchronous methods, an append-only
+`payment_events` audit trail, and MENA-focused methods/currencies (mada, STC Pay,
+eFAWATEERcom, CLIQ, Zain Cash, Apple Pay, cards across SAR/JOD). A `mock` gateway
+ships working with no credentials; a `hyperpay` integration skeleton shows how a
+new provider is onboarded (config change only). See **[`backend/PAYMENTS.md`](backend/PAYMENTS.md)**
+for the state machine, API, and design.
+
+```bash
+# pay for a Saudi product with mada (idempotent)
+curl -X POST localhost:8000/api/payments \
+  -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" -d '{"product_id":2,"method":"mada"}'
+```
+
+**Web client:** the product page offers a region-aware **payment-method picker**
+and a **Pay** button. Synchronous methods go straight to a receipt (with a
+**refund** button); asynchronous methods (eFAWATEERcom, Zain Cash) redirect to a
+simulated hosted-checkout page (`/pay/confirm`) and return on completion — the
+same shape as real redirect-based MENA payments.
 
 ## CSV import
 
@@ -118,10 +147,12 @@ docker compose exec backend python scripts/import_csv.py /data/items.csv
 ## Running the tests
 
 ```bash
-docker compose exec backend python -m pytest
+docker compose exec -e TEST_DB_HOST=db backend python -m pytest
 ```
 
-The suite covers authentication, product listing/pagination/filtering/details, and the purchase flow. It provisions a separate `game_store_test` database automatically.
+The suite covers authentication, product listing/pagination/filtering/details, the purchase flow, and the full payment lifecycle (methods, sync capture, declines, idempotency, async webhook confirmation, refunds). It provisions a separate `game_store_test` database automatically.
+
+> `TEST_DB_HOST=db` points the tests at the `db` service when run **inside** the backend container. Omit it to run on the **host** against the published port (`localhost:5432`).
 
 ---
 
