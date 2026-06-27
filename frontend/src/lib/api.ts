@@ -1,7 +1,7 @@
 import { clearToken, getToken } from "@/lib/auth";
 import type {
+  AdminStats,
   Location,
-  Order,
   Payment,
   PaymentEvent,
   PaymentMethod,
@@ -73,9 +73,6 @@ export const api = {
 
   getProduct: (id: number) => request<Product>(`/products/${id}`),
 
-  createOrder: (productId: number) =>
-    request<Order>("/orders", { method: "POST", body: JSON.stringify({ product_id: productId }) }),
-
   // --- payments ---
   getPaymentMethods: (location: Location) =>
     request<PaymentMethodsResponse>(`/payments/methods?location=${location}`),
@@ -108,4 +105,7 @@ export const api = {
 
   // --- profile ---
   getProfile: () => request<Profile>("/profile"),
+
+  // --- admin ---
+  getAdminStats: () => request<AdminStats>("/admin/stats"),
 };

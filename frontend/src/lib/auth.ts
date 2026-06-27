@@ -16,3 +16,20 @@ export function clearToken(): void {
 export function isAuthenticated(): boolean {
   return getToken() !== null;
 }
+
+/** Read the `role` claim from the JWT (client-side only; not a security boundary). */
+export function getRole(): string | null {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1];
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    return (JSON.parse(json).role as string) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function isAdmin(): boolean {
+  return getRole() === "admin";
+}

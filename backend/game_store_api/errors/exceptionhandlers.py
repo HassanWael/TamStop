@@ -8,6 +8,7 @@ from game_store_api.errors.exceptions import (
     GameStoreError,
     InvalidCredentials,
     InvalidPaymentState,
+    NotAuthorized,
     PaymentFailed,
     PaymentNotFound,
     ProductNotFound,
@@ -38,6 +39,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         InvalidCredentials,
         create_exception_handler(401, "Invalid authentication credentials"),  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        NotAuthorized, create_exception_handler(403, "Forbidden")  # type: ignore[arg-type]
     )
     app.add_exception_handler(
         PaymentNotFound, create_exception_handler(404, "Payment not found")  # type: ignore[arg-type]

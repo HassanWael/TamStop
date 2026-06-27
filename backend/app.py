@@ -9,8 +9,8 @@ from fastapi.openapi.utils import get_openapi
 from game_store_api.config import Config
 from game_store_api.errors.exceptionhandlers import register_exception_handlers
 from game_store_api.presentation.middleware.authmiddleware import AuthMiddleware
+from game_store_api.presentation.routes.admin_routes import admin_router
 from game_store_api.presentation.routes.auth_routes import auth_router
-from game_store_api.presentation.routes.order_routes import order_router
 from game_store_api.presentation.routes.payment_routes import payment_router
 from game_store_api.presentation.routes.product_routes import product_router
 from game_store_api.presentation.routes.profile_routes import profile_router
@@ -32,9 +32,9 @@ async def add_process_time_header(request: Request, call_next: Any) -> Any:
 
 app.include_router(auth_router)
 app.include_router(product_router)
-app.include_router(order_router)
 app.include_router(payment_router)
 app.include_router(profile_router)
+app.include_router(admin_router)
 
 # AuthMiddleware is added first so CORS (added last, therefore outermost) can answer
 # preflight requests before authentication runs.

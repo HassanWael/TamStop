@@ -5,7 +5,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-from game_store_api.infrastructure.security.jwt import decode_subject
+from game_store_api.infrastructure.security.jwt import decode_claims
 
 # Paths reachable without a Bearer token. The payments webhook is server-to-server
 # from the PSP (no user session) and is authenticated by HMAC signature instead.
@@ -40,12 +40,14 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if not authorization or not authorization.startswith("Bearer "):
             return _unauthorized()
 
-        subject = decode_subject(authorization.split("Bearer ")[-1])
-        if subject is None:
+        claims = decode_claims(authorization.split("Bearer ")[-1])
+        if claims is None or claims.get("sub") is None:
             return _unauthorized()
         try:
-            request.state.user_id = int(subject)
-        except ValueError:
+            request.state.user_id = int(claims["sub"])
+        except (ValueError, TypeError):
             return _unauthorized()
+        # Role drives authorization for admin-only routes; defaults to "user".
+        request.state.role = claims.get("role", "user")
 
         return await call_next(request)

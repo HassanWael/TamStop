@@ -162,15 +162,21 @@ class PaymentService(BaseService):
         )
         return await self._capture_and_fulfil(payment, gateway, connection)
 
+    async def _owned_payment(
+        self, user_id: int, payment_id: int, connection: AsyncConnection
+    ) -> Payment:
+        """Fetch a payment, raising if it's missing or owned by another user."""
+        payment = await self.payment_repo.fetch(payment_id, connection=connection)
+        if payment is None or payment.user_id != user_id:
+            raise PaymentNotFound(f"Payment {payment_id} not found")
+        return payment
+
     # --- read --------------------------------------------------------------
     @uow
     async def get_payment(
         self, user_id: int, payment_id: int, *, connection: AsyncConnection
     ) -> Payment:
-        payment = await self.payment_repo.fetch(payment_id, connection=connection)
-        if payment is None or payment.user_id != user_id:
-            raise PaymentNotFound(f"Payment {payment_id} not found")
-        return payment
+        return await self._owned_payment(user_id, payment_id, connection)
 
     @uow
     async def list_payments(
@@ -192,9 +198,7 @@ class PaymentService(BaseService):
         self, user_id: int, payment_id: int, *, connection: AsyncConnection
     ) -> list[PaymentEvent]:
         """The audit timeline of one payment (ownership-checked)."""
-        payment = await self.payment_repo.fetch(payment_id, connection=connection)
-        if payment is None or payment.user_id != user_id:
-            raise PaymentNotFound(f"Payment {payment_id} not found")
+        await self._owned_payment(user_id, payment_id, connection)
         return await self.event_repo.list_for_payment(payment_id, connection=connection)
 
     # --- refund ------------------------------------------------------------
@@ -202,9 +206,7 @@ class PaymentService(BaseService):
     async def refund(
         self, user_id: int, payment_id: int, *, connection: AsyncConnection
     ) -> Payment:
-        payment = await self.payment_repo.fetch(payment_id, connection=connection)
-        if payment is None or payment.user_id != user_id:
-            raise PaymentNotFound(f"Payment {payment_id} not found")
+        payment = await self._owned_payment(user_id, payment_id, connection)
         if payment.status is not PaymentStatus.CAPTURED:
             raise InvalidPaymentState(
                 f"Only captured payments can be refunded (status={payment.status.value})"
@@ -228,9 +230,7 @@ class PaymentService(BaseService):
 
         Idempotent: a payment already captured is returned unchanged.
         """
-        payment = await self.payment_repo.fetch(payment_id, connection=connection)
-        if payment is None or payment.user_id != user_id:
-            raise PaymentNotFound(f"Payment {payment_id} not found")
+        payment = await self._owned_payment(user_id, payment_id, connection)
         if payment.status is PaymentStatus.CAPTURED:
             return payment  # buyer returned twice — no-op
         if payment.status not in (PaymentStatus.REQUIRES_ACTION, PaymentStatus.AUTHORIZED):

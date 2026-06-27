@@ -21,4 +21,4 @@ class AuthService(BaseService):
 
         if user is None or not verify_password(password, user.password_hash):
             raise InvalidCredentials("Invalid username or password")
-        return create_access_token(str(user.id))
+        return create_access_token(str(user.id), user.role.value)

@@ -16,13 +16,6 @@ export interface ProductPage {
   total: number;
 }
 
-export interface Order {
-  order_id: number;
-  product_id: number;
-  price: number;
-  created_at: string;
-}
-
 export interface TokenResponse {
   access_token: string;
   token_type: string;
@@ -95,6 +88,30 @@ export interface ProfileStats {
 export interface Profile {
   id: number;
   username: string;
+  role: string;
   created_at: string;
   stats: ProfileStats;
+}
+
+export interface AdminRecentPayment {
+  payment_id: number;
+  username: string;
+  method: PaymentMethod;
+  amount: number;
+  currency: Currency;
+  status: PaymentStatus;
+  created_at: string;
+}
+
+export interface AdminStats {
+  users: { total: number; admins: number; regular: number };
+  products: number;
+  orders: number;
+  payments_total: number;
+  by_status: Record<string, number>;
+  by_method: Record<string, number>;
+  success_rate: number;
+  captured_total: Record<string, number>;
+  refunded_total: Record<string, number>;
+  recent_payments: AdminRecentPayment[];
 }

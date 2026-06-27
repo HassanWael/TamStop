@@ -101,3 +101,8 @@ async def seed_products(engine) -> None:
 @pytest.fixture
 def auth_headers(seed_user) -> dict[str, str]:
     return {"Authorization": f"Bearer {create_access_token(str(seed_user))}"}
+
+
+@pytest.fixture
+def admin_headers(seed_user) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token(str(seed_user), 'admin')}"}

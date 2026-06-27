@@ -54,7 +54,14 @@ This builds and starts three services. On startup the backend automatically appl
 | API docs | http://localhost:8000/docs       | Interactive OpenAPI (Swagger)  |
 | Database | localhost:5432                   | PostgreSQL (`game_store`)      |
 
-**Default login:** `admin` / `password` (configurable via the backend environment variables below).
+**Seeded accounts** (created idempotently on startup; configurable via env):
+
+| Username | Password   | Role    | Can access            |
+| -------- | ---------- | ------- | --------------------- |
+| `admin`  | `password` | `admin` | everything + `/admin` |
+| `user`   | `password` | `user`  | store + own profile   |
+
+Roles are carried as a claim in the JWT; admin-only routes (`/api/admin/*`) return `403` for regular users.
 
 To stop: `docker compose down` (add `-v` to also remove the database volume).
 
@@ -70,9 +77,13 @@ To stop: `docker compose down` (add `-v` to also remove the database volume).
 | `JWT_SECRET_KEY`              | HMAC secret for signing JWTs (≥32 bytes)     | dev placeholder — **change in prod**  |
 | `JWT_ALGORITHM`              | JWT signing algorithm                         | `HS256`                               |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`| Token lifetime in minutes                     | `60`                                  |
-| `DEFAULT_USER_USERNAME`      | Seeded user's username                         | `admin`                               |
-| `DEFAULT_USER_PASSWORD`      | Seeded user's password                         | `password`                            |
+| `DEFAULT_USER_USERNAME`      | Seeded admin's username                        | `admin`                               |
+| `DEFAULT_USER_PASSWORD`      | Seeded admin's password                        | `password`                            |
+| `SEED_USER_USERNAME`         | Seeded regular user's username                 | `user`                                |
+| `SEED_USER_PASSWORD`         | Seeded regular user's password                 | `password`                            |
 | `CORS_ORIGINS`               | Comma-separated allowed origins                | `http://localhost:3000`               |
+
+> Payment-related variables (`PAYMENT_GATEWAY`, `PAYPAL_*`, `HYPERPAY_*`, `PUBLIC_WEB_URL`, …) are documented in **[`backend/.env.example`](backend/.env.example)** and **[`backend/PAYMENTS.md`](backend/PAYMENTS.md)**.
 
 **Frontend** (build-time; see `frontend/.env.local.example`):
 
@@ -90,21 +101,21 @@ Base path: `/api`. All endpoints except login require an `Authorization: Bearer 
 
 | Method | Path                                            | Auth | Description                                      |
 | ------ | ----------------------------------------------- | ---- | ------------------------------------------------ |
-| POST   | `/api/auth/login`                               | No   | Exchange credentials for a JWT                   |
+| POST   | `/api/auth/login`                               | No   | Exchange credentials for a JWT (carries the role) |
 | GET    | `/api/products?page=&page_size=&location=`      | Yes  | Paginated product list; optional `JO`/`SA` filter |
 | GET    | `/api/products/{id}`                            | Yes  | Single product details (404 if missing)          |
-| POST   | `/api/orders`                                   | Yes  | Purchase one product; returns the receipt        |
 | GET    | `/api/payments/methods?location=`               | Yes  | MENA methods + settlement currency for a region  |
 | POST   | `/api/payments`                                 | Yes  | Pay for a product (idempotent); returns the payment |
+| GET    | `/api/payments`                                 | Yes  | The caller's payment history (paginated)         |
 | GET    | `/api/payments/{id}`                            | Yes  | Payment status (poll after an async redirect)    |
+| GET    | `/api/payments/{id}/events`                     | Yes  | The payment's audit timeline                     |
+| POST   | `/api/payments/{id}/capture`                    | Yes  | Finalize a redirect payment on return (e.g. PayPal) |
 | POST   | `/api/payments/{id}/refund`                     | Yes  | Refund a captured payment                        |
 | POST   | `/api/payments/webhook`                         | No*  | Async PSP notifications (\*HMAC-signature verified) |
+| GET    | `/api/profile`                                  | Yes  | Account + spend summary                          |
+| GET    | `/api/admin/stats`                              | Admin | Platform-wide statistics (403 for non-admins)   |
 
-Defaults: `page=1`, `page_size=10` (capped at 100). Example purchase response:
-
-```json
-{ "order_id": 1, "product_id": 1, "price": 150.0, "created_at": "2026-06-23T17:00:00Z" }
-```
+> Orders are no longer created via a standalone endpoint — an order is the consequence of a **captured payment**. See **[`backend/PAYMENTS.md`](backend/PAYMENTS.md)** for the payment lifecycle.
 
 ---
 

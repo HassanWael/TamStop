@@ -22,6 +22,7 @@ class ProfileStats(BaseModel):
 class ProfileResponse(BaseModel):
     id: int
     username: str
+    role: str
     created_at: datetime
     stats: ProfileStats
 
@@ -44,6 +45,7 @@ class ProfileResponse(BaseModel):
         return cls(
             id=user.id,
             username=user.username,
+            role=user.role.value,
             created_at=user.created_at,
             stats=ProfileStats(
                 total_payments=total,

@@ -17,6 +17,10 @@ class InvalidCredentials(GameStoreError):
     """Login failed: unknown user or wrong password."""
 
 
+class NotAuthorized(GameStoreError):
+    """Authenticated, but lacking the role required for this action."""
+
+
 class PaymentNotFound(GameStoreError):
     """The requested payment id does not exist (or belongs to another user)."""
 

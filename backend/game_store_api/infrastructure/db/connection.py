@@ -21,6 +21,7 @@ from game_store_api.domain.entities.payment import (
     PaymentStatus,
 )
 from game_store_api.domain.entities.product import Location
+from game_store_api.domain.entities.user import Role
 
 metadata = MetaData()
 
@@ -30,6 +31,7 @@ metadata = MetaData()
 # enum *value* ("pending", "mada") rather than the member name, keeping the DB
 # type aligned with both the API representation and the Alembic migration.
 _values = lambda enum: [member.value for member in enum]  # noqa: E731
+role_type = Enum(Role, name="user_role", metadata=metadata, values_callable=_values)
 currency_type = Enum(
     Currency, name="currency", metadata=metadata, values_callable=_values
 )
@@ -58,6 +60,7 @@ users_table = Table(
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("username", String(255), unique=True, nullable=False),
     Column("password_hash", String(255), nullable=False),
+    Column("role", role_type, nullable=False, server_default=Role.USER.value),
     Column("created_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
 )
 

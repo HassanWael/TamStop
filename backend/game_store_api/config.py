@@ -14,6 +14,9 @@ class Config:
     ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
     DEFAULT_USER_USERNAME = os.getenv("DEFAULT_USER_USERNAME", "admin")
     DEFAULT_USER_PASSWORD = os.getenv("DEFAULT_USER_PASSWORD", "password")
+    # A second, non-admin account seeded alongside the admin.
+    SEED_USER_USERNAME = os.getenv("SEED_USER_USERNAME", "user")
+    SEED_USER_PASSWORD = os.getenv("SEED_USER_PASSWORD", "password")
     CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000")
 
     # --- Payments ---------------------------------------------------------
